@@ -1,9 +1,8 @@
 import Resume from "../models/Resume.js";
 import User from "../models/User.js";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
+import { PDFParse } from "pdf-parse";
 import { rewriteResume, calculateATSScore } from "../services/gemini.service.js";
+import { generatePDF } from "../services/puppeteer.service.js";
 
 // POST /api/resume  — create blank resume
 export const createResume = async (req, res) => {
@@ -100,8 +99,10 @@ export const uploadPDF = async (req, res) => {
     }
 
     // Extract text from the uploaded PDF buffer
-    const data = await pdfParse(req.file.buffer);
+    const parser = new PDFParse({ data: req.file.buffer });
+    const data = await parser.getText();
     const rawText = data.text?.trim();
+    await parser.destroy();
 
     if (!rawText) {
       return res.status(422).json({ message: "Could not extract text from PDF. Try pasting the text manually." });
@@ -155,6 +156,34 @@ export const rewriteResumeHandler = async (req, res) => {
       rewrittenData,
       resumeId: resume._id,
     });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// GET /api/resume/:id/export — generate and return PDF
+export const exportResumePDF = async (req, res) => {
+  try {
+    const resume = await Resume.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!resume) return res.status(404).json({ message: "Resume not found" });
+
+    if (resume.status !== "rewritten" && !resume.rewrittenData) {
+      return res.status(400).json({ message: "Resume must be rewritten by AI before exporting" });
+    }
+
+    const templateName = resume.template || "classic";
+    const pdfBuffer = await generatePDF(resume.rewrittenData, templateName);
+
+    res.set({
+      "Content-Type": "application/pdf",
+      "Content-Length": pdfBuffer.length,
+      "Content-Disposition": `attachment; filename="${resume.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || "resume"}.pdf"`,
+    });
+
+    res.send(pdfBuffer);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -10,7 +10,8 @@ import {
   deleteResume,
   uploadRawText,
   uploadPDF,
-  rewriteResumeHandler
+  rewriteResumeHandler,
+  exportResumePDF
 } from "../controllers/resume.controller.js";
 
 const router = Router();
@@ -26,5 +27,6 @@ router.delete("/:id", deleteResume);
 router.post("/:id/upload-raw", uploadRawText);
 router.post("/:id/upload-pdf", uploadPDFMiddleware, uploadPDF);
 router.post("/:id/rewrite", rewriteResumeHandler);
+router.get("/:id/export", exportResumePDF);
 
 export default router;
