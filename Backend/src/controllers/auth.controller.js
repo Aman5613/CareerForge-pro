@@ -17,6 +17,15 @@ export const register = async (req, res) => {
     }
     const user = await User.create({ name, email, password });
     const token = signToken(user._id);
+
+    // Set secure HTTP-only cookie
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
     res.status(201).json({
       token,
       user: {
@@ -43,6 +52,15 @@ export const login = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
     const token = signToken(user._id);
+
+    // Set secure HTTP-only cookie
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
     res.json({
       token,
       user: {
@@ -68,6 +86,20 @@ export const getMe = async (req, res) => {
       resumeCount: user.resumeCount,
       createdAt: user.createdAt,
     });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// POST /api/auth/logout
+export const logout = async (req, res) => {
+  try {
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+    });
+    res.json({ message: "Successfully logged out" });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

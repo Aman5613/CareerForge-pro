@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import "./config/db.js"; // establish MongoDB connection
 import morgan from "morgan";
+import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.routes.js";
 import resumeRoutes from "./routes/resume.routes.js";
@@ -25,6 +26,7 @@ app.use("/api/stripe", stripeRoutes);
 
 // JSON body parser for all other routes
 app.use(express.json());
+app.use(cookieParser());
 
 // Routes
 app.use("/api/auth", authRoutes);
